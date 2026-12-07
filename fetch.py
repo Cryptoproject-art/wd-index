@@ -30,6 +30,7 @@ async def board(client, sem, slug):
                     await asyncio.sleep(10 * (tries + 1) + random.random() * 5)
                 if r.status_code != 200:
                     stats["err"] += 1
+                    print("wd", r.status_code, slug, flush=True)
                     return
                 d = r.json()
                 if total is None:
@@ -49,8 +50,11 @@ async def board(client, sem, slug):
                                   json={"host": host, "site": site, "total": total, "jobs": posts, "full": len(posts) >= (total or 0)})
             stats["ok" if r.status_code == 200 else "err"] += 1
             stats["jobs"] += len(posts)
-        except (httpx.HTTPError, ValueError):
+            if r.status_code != 200 or stats["ok"] % 50 == 1:
+                print("feed", r.status_code, slug, len(posts), r.text[:80], stats, flush=True)
+        except (httpx.HTTPError, ValueError) as e:
             stats["err"] += 1
+            print("exc", slug, type(e).__name__, str(e)[:80], flush=True)
 
 
 async def main():
